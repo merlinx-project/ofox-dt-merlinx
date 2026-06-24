@@ -1,0 +1,4 @@
+allow recovery keystore_service:service_manager add;
+allow recovery apc_service:service_manager add;
+allow recovery authorization_service:service_manager add;
+allow recovery keystore_maintenance_service:service_manager add;

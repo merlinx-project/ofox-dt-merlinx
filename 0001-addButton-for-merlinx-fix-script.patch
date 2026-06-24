@@ -1,0 +1,274 @@
+From 809796f91e3b98e3a68057c48d5ddc232776ebb6 Mon Sep 17 00:00:00 2001
+From: SquareTea <tealovers4321@gmail.com>
+Date: Wed, 24 Jun 2026 22:24:29 +0700
+Subject: [PATCH] addButton for merlinx fix script
+
+---
+ gui/action.cpp                                | 21 +++++++
+ gui/objects.hpp                               |  1 +
+ gui/theme/common/languages/en.xml             |  8 +++
+ gui/theme/portrait_hdpi/pages/advanced.xml    | 61 +++++++++++++++++++
+ gui/theme/portrait_hdpi/themes/style.xml      |  1 +
+ .../portrait_hdpi/themes/styles/Black.xml     |  1 +
+ .../portrait_hdpi/themes/styles/Cream.xml     |  1 +
+ .../portrait_hdpi/themes/styles/Dark.xml      |  1 +
+ .../portrait_hdpi/themes/styles/Gray.xml      |  1 +
+ .../portrait_hdpi/themes/styles/Light.xml     |  1 +
+ partitionmanager.cpp                          |  6 ++
+ partitions.hpp                                |  1 +
+ 12 files changed, 104 insertions(+)
+
+diff --git a/gui/action.cpp b/gui/action.cpp
+index 42e30797..c04bf371 100755
+--- a/gui/action.cpp
++++ b/gui/action.cpp
+@@ -269,6 +269,7 @@ GUIAction::GUIAction(xml_node <> *node):GUIObject(node)
+       ADD_ACTION(refreshsizes);
+       ADD_ACTION(nandroid);
+       ADD_ACTION(fixcontexts);
++      ADD_ACTION(merlinfixups);
+       ADD_ACTION(fixpermissions);
+       ADD_ACTION(dd);
+       ADD_ACTION(partitionsd);
+@@ -1838,6 +1839,26 @@ int GUIAction::fixcontexts(std::string arg __unused)
+   return 0;
+ }
+ 
++int GUIAction::merlinfixups(std::string arg __unused)
++{
++  int op_status = 0;
++
++  operation_start("Merlin encryption fix");
++  LOGINFO("merlin fixup started!\n");
++  if (simulate)
++    {
++      simulate_progress_bar();
++    }
++  else
++    {
++      op_status = PartitionManager.merlin_fixup();
++      if (op_status != 0)
++	op_status = 1;		// failure
++    }
++  operation_end(op_status);
++  return 0;
++}
++
+ int GUIAction::fixpermissions(std::string arg)
+ {
+   return fixcontexts(arg);
+diff --git a/gui/objects.hpp b/gui/objects.hpp
+index bdf35bd6..e08cb01c 100644
+--- a/gui/objects.hpp
++++ b/gui/objects.hpp
+@@ -408,6 +408,7 @@ protected:
+ 	int refreshsizes(std::string arg);
+ 	int nandroid(std::string arg);
+ 	int fixcontexts(std::string arg);
++	int merlinfixups(std::string arg);
+ 	int fixpermissions(std::string arg);
+ 	int dd(std::string arg);
+ 	int partitionsd(std::string arg);
+diff --git a/gui/theme/common/languages/en.xml b/gui/theme/common/languages/en.xml
+index b8a3ba3d..445bde6a 100644
+--- a/gui/theme/common/languages/en.xml
++++ b/gui/theme/common/languages/en.xml
+@@ -353,6 +353,14 @@
+ 		<string name="swipe_to_fix_contexts">Swipe to Fix Contexts</string>
+ 		<string name="fixing_contexts">Fixing Contexts...</string>
+ 		<string name="fix_contexts_complete">Fix Contexts completed</string>
++		<string name="merlinfixup_hdr">Merlin encryption fix</string>
++		<string name="merlinfixup_confirm">Merlin encryption fix</string>
++		<string name="merlinfixup_note1">somethingsomething may looks stuck but wait</string>
++		<string name="merlinfixup_note2">this will restart recovery service</string>
++		<string name="merlinfixup_note3">this may take 1-3minute pls be pantient.</string>
++		<string name="swipe_to_merlinfixup">Swipe to Fix encryption</string>
++		<string name="merlin_fixup">Fixing encryption...</string>
++		<string name="merlinfixup_complete">Merlin encryption fix completed</string>
+ 		<string name="reboot_hdr">Reboot</string>
+ 		<string name="sel_storage_list">Select Storage</string>
+ 		<string name="ok_btn">OK</string>
+diff --git a/gui/theme/portrait_hdpi/pages/advanced.xml b/gui/theme/portrait_hdpi/pages/advanced.xml
+index 936a8874..4d6db065 100644
+--- a/gui/theme/portrait_hdpi/pages/advanced.xml
++++ b/gui/theme/portrait_hdpi/pages/advanced.xml
+@@ -631,6 +631,11 @@
+ 					<condition var1="tw_has_data_media" var2="1"/>
+ 					<icon res="build"/>
+ 					<action function="page">fixcontexts</action>
++				</listitem>
++					<listitem name="{@merlinfixup_hdr}">
++					<condition var1="tw_has_data_media" var2="1"/>
++					<icon res="merlinfixup"/>
++					<action function="page">merlinfixups</action>
+ 				</listitem>
+ 				<listitem name="{@inject_twrp_btn}">
+ 					<condition var1="tw_has_injecttwrp" var2="1"/>
+@@ -962,7 +967,63 @@
+ 				<action function="page">advanced</action>
+ 			</action>
+ 		</page>
++		
++        <page name="merlinfixups">
++			<template name="base"/>
++
++			<text style="text_ab_title">
++				<placement x="%col1_x_indent%" y="%ab_bc_y%"/>
++				<text>{@merlinfixup_confirm}</text>
++			</text>
++
++			<image>
++				<placement x="%col1_x%" y="%row1_1_y%"/>
++				<image resource="icon_warning"/>
++			</image>
++
++			<text style="text_body2_fail">
++				<placement x="%col1_x_indent%" y="%row1_1_y%"/>
++				<text>{@merlinfixup_note1}</text>
++			</text>
++
++			<text style="text_body2_fail">
++				<placement x="%col1_x_indent%" y="%row1_2_y%"/>
++				<text>{@merlinfixup_note2}</text>
++			</text>
++
++			<text style="text_body2_fail">
++				<placement x="%col1_x_indent%" y="%row1_3_y%"/>
++				<text>{@merlinfixup_note3}</text>
++			</text>
+ 
++			<text style="caption">
++				<placement x="%center_x%" y="%slider_text_y%" placement="5"/>
++				<text>{@swipe_to_merlinfixup}</text>
++			</text>
++
++			<slider style="slider_action">
++				<placement x="%center_x%" y="%slider_y%" placement="5"/>
++				<action function="set">tw_back=fox_other_additions</action>
++				<action function="set">tw_action=merlinfixups</action>
++				<action function="set">tw_action_text1={@merlin_fixup}</action>
++				<action function="set">tw_complete_text1={@merlinfixup_complete}</action>
++				<action function="set">tw_slider_text={@swipe_to_confirm}</action>
++				<action function="page">action_page</action>
++			</slider>
++
++			<template name="gestures"/>
++
++			<action>
++				<touch key="home"/>
++				<action function="page">main</action>
++			</action>
++
++			<action>
++				<touch key="back"/>
++				<action function="page">fox_other_additions</action>
++			</action>
++		</page>
++		
+ 		<page name="fixcontexts">
+ 			<template name="base"/>
+ 
+diff --git a/gui/theme/portrait_hdpi/themes/style.xml b/gui/theme/portrait_hdpi/themes/style.xml
+index 39512a12..5d96701b 100644
+--- a/gui/theme/portrait_hdpi/themes/style.xml
++++ b/gui/theme/portrait_hdpi/themes/style.xml
+@@ -151,6 +151,7 @@
+ 		<image name="wand_shine" filename="SVG/Icons/wand_shine.svg" retainaspect="1" tint="#413327" scale="3.25"/>
+ 		<image name="overview" filename="SVG/Icons/overview.svg" retainaspect="1" tint="#413327" scale="3.25"/>
+ 		<image name="build" filename="SVG/Icons/build.svg" retainaspect="1" tint="#413327" scale="3.25"/>
++		<image name="merlinfixup" filename="SVG/Icons/build.svg" retainaspect="1" tint="#413327" scale="3.25"/>
+ 		<image name="terminal" filename="SVG/Icons/terminal.svg" retainaspect="1" tint="#413327" scale="3.25"/>
+ 		<image name="restart" filename="SVG/Icons/restart.svg" retainaspect="1" tint="#413327" scale="3.25"/>
+ 		<image name="devices" filename="SVG/Icons/devices.svg" retainaspect="1" tint="#413327" scale="3.25"/>
+diff --git a/gui/theme/portrait_hdpi/themes/styles/Black.xml b/gui/theme/portrait_hdpi/themes/styles/Black.xml
+index f34f98e2..5cac1b95 100644
+--- a/gui/theme/portrait_hdpi/themes/styles/Black.xml
++++ b/gui/theme/portrait_hdpi/themes/styles/Black.xml
+@@ -170,6 +170,7 @@
+ 		<image name="wand_shine" filename="SVG/Icons/wand_shine.svg" retainaspect="1" tint="#FFFFFF" scale="3.25"/>
+ 		<image name="overview" filename="SVG/Icons/overview.svg" retainaspect="1" tint="#FFFFFF" scale="3.25"/>
+ 		<image name="build" filename="SVG/Icons/build.svg" retainaspect="1" tint="#FFFFFF" scale="3.25"/>
++		<image name="merlinfixup" filename="SVG/Icons/build.svg" retainaspect="1" tint="#FFFFFF" scale="3.25"/>
+ 		<image name="terminal" filename="SVG/Icons/terminal.svg" retainaspect="1" tint="#FFFFFF" scale="3.25"/>
+ 		<image name="restart" filename="SVG/Icons/restart.svg" retainaspect="1" tint="#FFFFFF" scale="3.25"/>
+ 		<image name="devices" filename="SVG/Icons/devices.svg" retainaspect="1" tint="#FFFFFF" scale="3.25"/>
+diff --git a/gui/theme/portrait_hdpi/themes/styles/Cream.xml b/gui/theme/portrait_hdpi/themes/styles/Cream.xml
+index 5af538b2..71c94271 100644
+--- a/gui/theme/portrait_hdpi/themes/styles/Cream.xml
++++ b/gui/theme/portrait_hdpi/themes/styles/Cream.xml
+@@ -151,6 +151,7 @@
+ 		<image name="wand_shine" filename="SVG/Icons/wand_shine.svg" retainaspect="1" tint="#413327" scale="3.25"/>
+ 		<image name="overview" filename="SVG/Icons/overview.svg" retainaspect="1" tint="#413327" scale="3.25"/>
+ 		<image name="build" filename="SVG/Icons/build.svg" retainaspect="1" tint="#413327" scale="3.25"/>
++		<image name="merlinfixup" filename="SVG/Icons/build.svg" retainaspect="1" tint="#413327" scale="3.25"/>
+ 		<image name="terminal" filename="SVG/Icons/terminal.svg" retainaspect="1" tint="#413327" scale="3.25"/>
+ 		<image name="restart" filename="SVG/Icons/restart.svg" retainaspect="1" tint="#413327" scale="3.25"/>
+ 		<image name="devices" filename="SVG/Icons/devices.svg" retainaspect="1" tint="#413327" scale="3.25"/>
+diff --git a/gui/theme/portrait_hdpi/themes/styles/Dark.xml b/gui/theme/portrait_hdpi/themes/styles/Dark.xml
+index 2517a74a..9ee18fa0 100644
+--- a/gui/theme/portrait_hdpi/themes/styles/Dark.xml
++++ b/gui/theme/portrait_hdpi/themes/styles/Dark.xml
+@@ -170,6 +170,7 @@
+ 		<image name="wand_shine" filename="SVG/Icons/wand_shine.svg" retainaspect="1" tint="#ffe2bd" scale="3.25"/>
+ 		<image name="overview" filename="SVG/Icons/overview.svg" retainaspect="1" tint="#ffe2bd" scale="3.25"/>
+ 		<image name="build" filename="SVG/Icons/build.svg" retainaspect="1" tint="#ffe2bd" scale="3.25"/>
++		<image name="merlinfixup" filename="SVG/Icons/build.svg" retainaspect="1" tint="#ffe2bd" scale="3.25"/>
+ 		<image name="terminal" filename="SVG/Icons/terminal.svg" retainaspect="1" tint="#ffe2bd" scale="3.25"/>
+ 		<image name="restart" filename="SVG/Icons/restart.svg" retainaspect="1" tint="#ffe2bd" scale="3.25"/>
+ 		<image name="devices" filename="SVG/Icons/devices.svg" retainaspect="1" tint="#ffe2bd" scale="3.25"/>
+diff --git a/gui/theme/portrait_hdpi/themes/styles/Gray.xml b/gui/theme/portrait_hdpi/themes/styles/Gray.xml
+index fbbd4803..4c2ac2a1 100644
+--- a/gui/theme/portrait_hdpi/themes/styles/Gray.xml
++++ b/gui/theme/portrait_hdpi/themes/styles/Gray.xml
+@@ -170,6 +170,7 @@
+ 		<image name="wand_shine" filename="SVG/Icons/wand_shine.svg" retainaspect="1" tint="#FFFFFF" scale="3.25"/>
+ 		<image name="overview" filename="SVG/Icons/overview.svg" retainaspect="1" tint="#FFFFFF" scale="3.25"/>
+ 		<image name="build" filename="SVG/Icons/build.svg" retainaspect="1" tint="#FFFFFF" scale="3.25"/>
++		<image name="merlinfixup" filename="SVG/Icons/build.svg" retainaspect="1" tint="#FFFFFF" scale="3.25"/>
+ 		<image name="terminal" filename="SVG/Icons/terminal.svg" retainaspect="1" tint="#FFFFFF" scale="3.25"/>
+ 		<image name="restart" filename="SVG/Icons/restart.svg" retainaspect="1" tint="#FFFFFF" scale="3.25"/>
+ 		<image name="devices" filename="SVG/Icons/devices.svg" retainaspect="1" tint="#FFFFFF" scale="3.25"/>
+diff --git a/gui/theme/portrait_hdpi/themes/styles/Light.xml b/gui/theme/portrait_hdpi/themes/styles/Light.xml
+index 6bf2fe7e..1873606f 100644
+--- a/gui/theme/portrait_hdpi/themes/styles/Light.xml
++++ b/gui/theme/portrait_hdpi/themes/styles/Light.xml
+@@ -151,6 +151,7 @@
+ 		<image name="wand_shine" filename="SVG/Icons/wand_shine.svg" retainaspect="1" tint="#202124" scale="3.25"/>
+ 		<image name="overview" filename="SVG/Icons/overview.svg" retainaspect="1" tint="#202124" scale="3.25"/>
+ 		<image name="build" filename="SVG/Icons/build.svg" retainaspect="1" tint="#202124" scale="3.25"/>
++	    <image name="merlinfixup" filename="SVG/Icons/build.svg" retainaspect="1" tint="#FFFFFF" scale="3.25"/>
+ 		<image name="terminal" filename="SVG/Icons/terminal.svg" retainaspect="1" tint="#202124" scale="3.25"/>
+ 		<image name="restart" filename="SVG/Icons/restart.svg" retainaspect="1" tint="#202124" scale="3.25"/>
+ 		<image name="devices" filename="SVG/Icons/devices.svg" retainaspect="1" tint="#202124" scale="3.25"/>
+diff --git a/partitionmanager.cpp b/partitionmanager.cpp
+index 00db3a13..adc4b45a 100755
+--- a/partitionmanager.cpp
++++ b/partitionmanager.cpp
+@@ -2453,6 +2453,12 @@ int TWPartitionManager::Decrypt_Device(string Password, int user_id) {
+ #endif
+   return 1;
+ }
++int TWPartitionManager::merlin_fixup(void) {
++    string fixuppps;
++    fixuppps = "start fixup";
++    TWFunc::Exec_Cmd(fixuppps);
++    return 0;
++}
+ 
+ int TWPartitionManager::Fix_Contexts(void) {
+ 	std::vector<TWPartition*>::iterator iter;
+diff --git a/partitions.hpp b/partitions.hpp
+index ea1f80b0..a7c3f03f 100644
+--- a/partitions.hpp
++++ b/partitions.hpp
+@@ -402,6 +402,7 @@ public:
+ 	int Cancel_Backup();                                                      // Signals partition backup to cancel
+ 	void Clean_Backup_Folder(string Backup_Folder);                           // Clean Backup Folder on Error
+ 	int Fix_Contexts();
++	int merlin_fixup();
+ 	void Get_Partition_List(string ListType, std::vector<PartitionList> *Partition_List);
+ 	int Fstab_Processed();                                                    // Indicates if the fstab has been processed or not
+ 	void Output_Storage_Fstab();                                              // Creates a /cache/recovery/storage.fstab file with a list of all potential storage locations for app use
+-- 
+2.43.0
+
