@@ -1,7 +1,13 @@
-/system                   ext4     system                                                   flags=display=system;logical;backup=1
-/vendor                   ext4     vendor                                                   flags=display=vendor;logical;backup=1
-/product                  ext4     product                                                  flags=display=product;logical;backup=1
-/system_ext               ext4     system_ext                                               flags=display=product;logical;backup=1
+/system                   ext4   /dev/block/platform/bootdevice/by-name/system                       flags=display="System";backup=1;wipeingui
+/system_image             emmc   /dev/block/platform/bootdevice/by-name/system                       flags=display="System image";backup=1;flashimg=1
+/vendor                   ext4   /dev/block/platform/bootdevice/by-name/vendor                       flags=display="Vendor";backup=1;wipeingui
+/vendor_image             emmc   /dev/block/platform/bootdevice/by-name/vendor                       flags=display="Vendor image";backup=1;flashimg=1
+/product                  ext4   /dev/block/platform/bootdevice/by-name/product                      flags=display="Product";backup=1
+/product_image            emmc   /dev/block/platform/bootdevice/by-name/product                      flags=display="Product image";backup=1;flashimg=1
+/system_ext               ext4   /dev/block/platform/bootdevice/by-name/system_ext                   flags=display="System_ext";backup=1
+/system_ext_image         emmc   /dev/block/platform/bootdevice/by-name/system_ext                   flags=display="System_ext image";backup=1;flashimg=1
+
+/data                     f2fs     /dev/block/platform/bootdevice/by-name/userdata     flags=fileencryption=aes-256-xts:aes-256-cts:v2+emmc_optimized,keydirectory=/metadata/vold/metadata_encryption
 /vbmeta                   emmc     /dev/block/platform/bootdevice/by-name/vbmeta            flags=display=vbmeta;backup=1;flashimg=1
 /vbmeta_vendor            emmc     /dev/block/platform/bootdevice/by-name/vbmeta_vendor     flags=display=vbmeta_vendor;backup=1;flashimg=1
 /vbmeta_system            emmc     /dev/block/platform/bootdevice/by-name/vbmeta_system     flags=display=vbmeta_system;backup=1;flashimg=1
@@ -9,6 +15,7 @@
 /boot                     emmc     /dev/block/platform/bootdevice/by-name/boot              flags=display=boot;backup=1;flashimg=1
 /dtbo                     emmc     /dev/block/platform/bootdevice/by-name/dtbo              flags=display=dtbo;backup=1;flashimg=1
 /metadata1                ext4     /dev/block/platform/bootdevice/by-name/metadata          flags=backup=1;display=Metadata1;flashimg=1
+/metadata                 ext4     /dev/block/platform/bootdevice/by-name/md_udc       flags=display="metadata";backup=1;wipeingui;wipeduringfactoryreset
 /cache                    ext4     /dev/block/platform/bootdevice/by-name/cache             flags=display=cache;wipeingui
 /persistent               emmc     /dev/block/platform/bootdevice/by-name/frp               flags=display=persistent;backup=1;flashimg=1
 /mnt/vendor/protect_f     ext4     /dev/block/platform/bootdevice/by-name/protect1          flags=display=protect_f;backup=1;flashimg=1
